@@ -23,9 +23,10 @@ describe('privileged remediation gallery route', () => {
   it('404s in production mode', async () => {
     vi.resetModules()
     vi.stubEnv('NODE_ENV', 'production')
-    const { default: Page, privilegedGalleryUnavailable } = await import('./page')
+    const { default: Page, generateMetadata, privilegedGalleryUnavailable } = await import('./page')
     expect(privilegedGalleryUnavailable()).toBe(true)
     expect(() => Page()).toThrow('NEXT_NOT_FOUND')
+    expect(() => generateMetadata()).toThrow('NEXT_NOT_FOUND')
     expect(notFound).toHaveBeenCalled()
   })
 

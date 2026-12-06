@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { RequestChangeActions, RequestChangeForm } from '@/components/privileged/request-change-form'
 import { RemediationQueue } from '@/components/privileged/remediation-queue'
@@ -6,12 +7,16 @@ import { privilegedDemoAdeleProfile, privilegedProfileFixture } from '@/lib/priv
 import { FIXTURE_VIEWERS, privilegedRemediationFixtures } from '@/lib/privileged/remediation-view'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 
-export const metadata = { title: 'Privileged remediation gallery' }
 export const dynamic = 'force-dynamic'
 
 /** Fixture gallery is request-time only and 404s in production builds. */
 export function privilegedGalleryUnavailable(nodeEnv: string | undefined = process.env.NODE_ENV) {
   return nodeEnv === 'production'
+}
+
+export function generateMetadata(): Metadata {
+  if (privilegedGalleryUnavailable()) notFound()
+  return { title: 'Privileged remediation gallery' }
 }
 
 function Frame({ id, title, children }: { id: string; title: string; children: ReactNode }) {

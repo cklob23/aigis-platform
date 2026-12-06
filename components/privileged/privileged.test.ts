@@ -357,6 +357,8 @@ describe('dev gallery', () => {
     expect(src).toContain("export const dynamic = 'force-dynamic'")
     expect(src).toContain('privilegedGalleryUnavailable()')
     expect(src).toContain('notFound()')
+    expect(src).toContain('generateMetadata')
+    expect(src).not.toContain("export const metadata = { title: 'Privileged remediation gallery' }")
     expect(src).not.toContain('AIGIS_DEV_GALLERY')
     const { privilegedGalleryUnavailable } = await import('@/app/dev/privileged-remediation-gallery/page')
     expect(privilegedGalleryUnavailable('production')).toBe(true)
