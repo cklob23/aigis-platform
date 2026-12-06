@@ -28,4 +28,18 @@ describe('proxy public prefixes', () => {
     const res = await proxy(request('/auth/login'))
     expect(res.status).toBe(200)
   })
+
+  it('redirects unauthenticated / to login without a not-found body', async () => {
+    const res = await proxy(request('/'))
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location') ?? '').toContain('/auth/login')
+    const text = await res.text()
+    expect(text).not.toMatch(/This page could not be found/i)
+    expect(text).not.toMatch(/not-found/i)
+  })
+
+  it('lets /favicon.ico through without auth', async () => {
+    const res = await proxy(request('/favicon.ico'))
+    expect(res.status).toBe(200)
+  })
 })

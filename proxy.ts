@@ -6,7 +6,7 @@ const PUBLIC_PREFIXES = ['/auth', '/api/auth', '/_next', '/favicon', '/icon', '/
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
-  if (pathname === '/' || pathname === '/login' || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) return NextResponse.next()
+  if (pathname === '/login' || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) return NextResponse.next()
 
   const token = req.cookies.get('gs_session')?.value
   const secret = process.env.SESSION_SECRET ?? process.env.SUPABASE_JWT_SECRET ?? ''

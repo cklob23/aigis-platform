@@ -3,3 +3,7 @@ pmOnFail: ignore
 minimumReleaseAgeExclude:
   - '@next/*'
   - next
+
+overrides:
+  proxy-addr: 2.0.8
+  cross-spawn: 7.1.0
