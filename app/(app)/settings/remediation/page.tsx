@@ -5,6 +5,7 @@ import { listRemediations } from '@/lib/data/governance'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ApproveRemediationButton } from '@/components/settings/approve-remediation-button'
+import { Button } from '@/components/ui/button'
 import { formatDate, titleCase } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -17,7 +18,9 @@ export default async function RemediationQueuePage() {
     <Card>
       <CardHeader>
         <CardTitle>Remediation queue</CardTitle>
-        <CardDescription>Requests from analysts await administrator approval. Executed actions are listed with their Graph results.</CardDescription>
+        <CardDescription>
+          Guest remediations can execute in Entra when enforcement is on. Privileged change requests never call Graph. Open them in Privileged access.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col divide-y">
         {actions.map((a) => {
@@ -42,7 +45,13 @@ export default async function RemediationQueuePage() {
                   {a.correlation_id && <span className="ml-1 font-mono">#{a.correlation_id}</span>}
                 </span>
               </div>
-              {a.status === 'pending' && canExecute && <ApproveRemediationButton actionId={a.id} />}
+              {a.status === 'pending' && (a as { subject_kind?: string }).subject_kind === 'role_assignment' ? (
+                <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/privileged?tab=remediation" />}>
+                  Open privileged queue
+                </Button>
+              ) : (
+                a.status === 'pending' && canExecute && <ApproveRemediationButton actionId={a.id} />
+              )}
             </div>
           )
         })}

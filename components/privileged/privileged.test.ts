@@ -10,18 +10,28 @@ vi.mock('@/lib/actions/ai', () => ({
   explainIdentityRecommendation: vi.fn(),
 }))
 
+vi.mock('@/lib/actions/privileged-remediation', () => ({
+  requestPrivilegedChange: vi.fn(),
+  approvePrivilegedChange: vi.fn(),
+  declinePrivilegedChange: vi.fn(),
+  cancelPrivilegedChange: vi.fn(),
+  markPrivilegedChangeMade: vi.fn(),
+}))
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 import { PimBanner } from '@/components/privileged/pim-banner'
 import { HoldersTableStatic } from '@/components/privileged/holders-table'
 import { RolesTable } from '@/components/privileged/roles-table'
 import { ReadOnlySummary } from '@/components/privileged/read-only-summary'
-import { RemediationPlaceholder } from '@/components/privileged/remediation-placeholder'
+import { RemediationQueue } from '@/components/privileged/remediation-queue'
+import { RequestChangeForm } from '@/components/privileged/request-change-form'
+import { privilegedRemediationFixtures, FIXTURE_VIEWERS } from '@/lib/privileged/remediation-view'
 import { PrivilegedDashboardCard } from '@/components/privileged/dashboard-card'
 import { PrivilegedOverview } from '@/components/privileged/overview'
 import { privilegedDemoAdeleProfile, privilegedFixture, privilegedProfileFixture } from '@/lib/privileged/fixtures'
 import { IdentityProfile } from '@/components/privileged/identity-profile'
 import { PrivilegedDetailDenied } from '@/components/privileged/detail-denied'
-import { EXPLAIN_GENERATED_CAPTION, OPEN_ROLE_DEFINITION, PIM_ACTIVATION_WINDOW, OPEN_IN_ENTRA, PRIVILEGED_DETAIL_DENIED, PRIVILEGED_REVIEW_SUMMARY } from '@/lib/privileged/copy'
+import { EXPLAIN_GENERATED_CAPTION, MARK_CHANGE_MADE, OPEN_ROLE_DEFINITION, PIM_ACTIVATION_WINDOW, OPEN_IN_ENTRA, PRIVILEGED_DETAIL_DENIED, PRIVILEGED_REVIEW_SUMMARY, REQUESTER_CANNOT_APPROVE, TWO_APPROVALS_NEEDED } from '@/lib/privileged/copy'
 import {
   AZURE_RBAC_FILTER_PILL,
   EXCLUDED_ROLES_NOTE,
@@ -29,7 +39,6 @@ import {
   PIM_BANNER_TITLE,
   READ_ONLY_PRIVILEGED_DESCRIPTION,
   READ_ONLY_PRIVILEGED_TITLE,
-  REMEDIATION_PLACEHOLDER,
   TIERS_FIXED_NOTE,
 } from '@/lib/privileged/copy'
 import { TIER_0_DIRECTORY_ROLES } from '@/lib/privileged/tiers'
@@ -150,11 +159,64 @@ describe('ReadOnlySummary', () => {
   })
 })
 
-describe('RemediationPlaceholder', () => {
-  it('keeps the tab as a placeholder', () => {
-    const html = renderToStaticMarkup(createElement(RemediationPlaceholder))
-    expect(html).toContain('Mark change made')
-    expect(html).toContain('AIGIS confirms it on the next scan')
+describe('privileged remediation queue', () => {
+  const items = privilegedRemediationFixtures()
+
+  it('shows pending 0 of 2 and 1 of 2 with Approve (2 of 2)', () => {
+    const html = renderToStaticMarkup(
+      createElement(RemediationQueue, { items, viewer: FIXTURE_VIEWERS.approver }),
+    )
+    expect(html).toContain('0 of 2')
+    expect(html).toContain('1 of 2')
+    expect(html).toContain('Approve (2 of 2)')
+    expect(html).toContain(TWO_APPROVALS_NEEDED)
+    expect(html).toContain(MARK_CHANGE_MADE)
+    expect(html).toContain('Changed in Microsoft')
+    expect(html).toContain('AIGIS never changes Microsoft Entra')
+  })
+
+  it('shows the requester-blocked copy on their own request', () => {
+    const own = items.filter((row) => row.id === 'req-t0-requester')
+    const html = renderToStaticMarkup(
+      createElement(RemediationQueue, { items: own, viewer: FIXTURE_VIEWERS.ownRequestAdmin }),
+    )
+    expect(html).toContain(REQUESTER_CANNOT_APPROVE)
+    expect(html).toContain('data-requester-blocked="true"')
+    expect(html).not.toContain('Approve (1 of 2)')
+  })
+})
+
+describe('request change form', () => {
+  it('shows 2 approvals needed for Tier 0 and hides convert without P2', () => {
+    const profile = privilegedProfileFixture(true, 'id-adele')
+    const t0 = profile.assignments.find((row) => row.privilegeTier === 0) ?? profile.assignments[0]
+    const html = renderToStaticMarkup(
+      createElement(RequestChangeForm, {
+        assignments: profile.assignments,
+        pimAvailable: true,
+        values: {
+          assignmentId: t0?.id ?? '',
+          changeType: 'convert_to_eligible',
+          reason: 'Standing GA',
+        },
+      }),
+    )
+    expect(html).toContain(TWO_APPROVALS_NEEDED)
+    expect(html).toContain('Convert to eligible')
+    const noP2 = renderToStaticMarkup(
+      createElement(RequestChangeForm, {
+        assignments: profile.assignments,
+        pimAvailable: false,
+        values: {
+          assignmentId: profile.assignments[0]?.id ?? '',
+          changeType: 'remove_assignment',
+          reason: 'Standing GA',
+        },
+      }),
+    )
+    expect(noP2).toContain('does not have Entra ID P2')
+    expect(noP2).toContain('Convert to eligible is hidden')
+    expect(noP2).not.toMatch(/<option[^>]*>Convert to eligible<\/option>/)
   })
 })
 

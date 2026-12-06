@@ -487,6 +487,33 @@ export type ReviewItem = {
   decided_at: string | null
 }
 
+export type RemediationSubjectKind = 'guest' | 'role_assignment'
+export type PrivilegedChangeType =
+  | 'convert_to_eligible'
+  | 'reduce_scope'
+  | 'move_to_dedicated_admin'
+  | 'remove_assignment'
+export type PrivilegedRemediationStatus =
+  | 'pending'
+  | 'approved'
+  | 'change_marked'
+  | 'verified'
+  | 'declined'
+  | 'cancelled'
+export type PrivilegedVerificationStatus = 'pending' | 'verified' | 'not_seen'
+export type PrivilegedApprovalDecision = 'approve' | 'decline'
+
+export type RemediationApproval = {
+  id: string
+  tenant_id: string
+  remediation_action_id: string
+  approver_user_id: string
+  approver_email: string | null
+  decision: PrivilegedApprovalDecision
+  note: string | null
+  created_at: string
+}
+
 export type AuditEvent = {
   id: string
   actor_email: string | null

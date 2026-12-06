@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { requireOnboarded } from '@/lib/auth/current'
 import { can, canExportPrivileged, canViewPrivilegedDetail, canViewPrivilegedSummary } from '@/lib/auth/rbac'
 import { parsePrivilegedSettings, privilegedPagesEnabled } from '@/lib/privileged/capability'
-import { getPrivilegedDetail, getPrivilegedSummary } from '@/lib/data/privileged'
+import { getPrivilegedDetail, getPrivilegedSummary, listPrivilegedRemediations } from '@/lib/data/privileged'
 import { PrivilegedPage } from '@/components/privileged/privileged-page'
 import { ReadOnlySummary } from '@/components/privileged/read-only-summary'
 import type { PrivilegedTab } from '@/components/privileged/privileged-tabs'
@@ -26,7 +26,10 @@ export default async function PrivilegedAccessPage({ searchParams }: { searchPar
     return <ReadOnlySummary summary={summary} pim={pim} tenantName={tenant.display_name} />
   }
 
-  const detail = await getPrivilegedDetail(tenant.id, session.role, tenant.settings)
+  const [detail, remediation] = await Promise.all([
+    getPrivilegedDetail(tenant.id, session.role, tenant.settings),
+    listPrivilegedRemediations(tenant.id),
+  ])
   return (
     <PrivilegedPage
       tenantName={tenant.display_name}
@@ -36,6 +39,8 @@ export default async function PrivilegedAccessPage({ searchParams }: { searchPar
       canRecheck={can(session.role, 'settings.manage')}
       exportHref="/api/export?type=privileged"
       initialTab={tab}
+      remediation={remediation}
+      viewer={{ userId: session.userId, email: session.email, role: session.role }}
     />
   )
 }

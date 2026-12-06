@@ -11,7 +11,7 @@ export function PrivilegedTabs({
   initial = 'overview',
 }: {
   panels: Record<PrivilegedTab, ReactNode>
-  counts: { holders: number; roles: number }
+  counts: { holders: number; roles: number; remediation?: number }
   initial?: PrivilegedTab
 }) {
   const [tab, setTab] = useState<PrivilegedTab>(initial)
@@ -23,12 +23,7 @@ export function PrivilegedTabs({
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="holders">Role holders {counts.holders}</TabsTrigger>
             <TabsTrigger value="roles">Roles {counts.roles}</TabsTrigger>
-            <TabsTrigger value="remediation">
-              Remediation
-              <span className="rounded bg-muted px-1 py-px text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                Soon
-              </span>
-            </TabsTrigger>
+            <TabsTrigger value="remediation">Remediation {counts.remediation ? counts.remediation : ''}</TabsTrigger>
           </TabsList>
         </div>
       </div>

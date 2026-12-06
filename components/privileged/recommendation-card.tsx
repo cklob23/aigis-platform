@@ -1,9 +1,17 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { RequestChangeDrawer } from '@/components/privileged/request-change-drawer'
 import { PRIVILEGED_RECOMMENDATION_NOTE, PRIVILEGED_REVIEW_SUMMARY } from '@/lib/privileged/copy'
 import { ASSIGNMENT_CHANGE_LABEL, type PrivilegedIdentityProfile } from '@/lib/privileged/profile'
 import { RECOMMENDATION_LABELS, RECOMMENDATION_SUMMARY } from '@/lib/risk/recommendation'
 
-export function RecommendationCard({ profile }: { profile: PrivilegedIdentityProfile }) {
+export function RecommendationCard({
+  profile,
+  canRequest = false,
+}: {
+  profile: PrivilegedIdentityProfile
+  canRequest?: boolean
+}) {
   const assignmentChanges = profile.assignments.filter((row) => row.recommendedChange)
   return (
     <Card>
@@ -27,6 +35,14 @@ export function RecommendationCard({ profile }: { profile: PrivilegedIdentityPro
               </li>
             ))}
           </ul>
+        )}
+        {canRequest && profile.assignments.length > 0 && (
+          <RequestChangeDrawer
+            identityId={profile.identityId}
+            assignments={profile.assignments}
+            pimAvailable={profile.pimAvailable}
+            trigger={<Button size="sm">Request change</Button>}
+          />
         )}
       </CardContent>
     </Card>

@@ -1,5 +1,7 @@
 import { mustWrite, WriteFailedError, type WriteResult, type WriteTask } from '@/lib/supabase/write'
 
+/** Guest Graph effects only. Privileged requests are written in lib/actions/privileged-remediation.ts and never call Graph. */
+
 export type RemediationActionInsert = WriteResult<{ id: string }>
 
 export function requireRemediationAction(result: RemediationActionInsert) {

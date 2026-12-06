@@ -18,6 +18,17 @@ export const AZURE_RBAC_FILTER_PILL = 'Azure RBAC · Coming later'
 export const REMEDIATION_PLACEHOLDER =
   "Remediation is coming soon. You'll request a change, get approval, make it in Microsoft, use Mark change made, and AIGIS confirms it on the next scan."
 
+export const PRIVILEGED_NEVER_WRITES =
+  'AIGIS never changes Microsoft Entra for privileged access. After approval, a human makes the change in Entra, then clicks Mark change made. The next scan confirms it.'
+
+export const MARK_CHANGE_MADE = 'Mark change made'
+
+export const REQUESTER_CANNOT_APPROVE = 'You cannot approve your own request.'
+
+export const TWO_APPROVALS_NEEDED = '2 approvals needed'
+
+export const CHANGED_IN_MICROSOFT = 'Changed in Microsoft'
+
 export const READ_ONLY_PRIVILEGED_TITLE = 'Details are limited to audit roles'
 
 export const READ_ONLY_PRIVILEGED_DESCRIPTION =
