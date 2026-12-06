@@ -1,9 +1,10 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import { PRIVILEGED_NEVER_WRITES, TWO_APPROVALS_NEEDED } from '@/lib/privileged/copy'
-import { ASSIGNMENT_CHANGE_LABEL, type PrivilegedProfileAssignment } from '@/lib/privileged/profile'
+import type { PrivilegedProfileAssignment } from '@/lib/privileged/profile'
 import { allowedChangeTypes, PRIVILEGED_CHANGE_LABEL, requiredApprovals } from '@/lib/remediation/privileged'
 import type { PrivilegedChangeType } from '@/lib/types'
 
@@ -39,7 +40,7 @@ export function RequestChangeForm({
         <FieldLabel htmlFor={`${idPrefix}-assignment`}>Assignment</FieldLabel>
         <select
           id={`${idPrefix}-assignment`}
-          className="border-input bg-background h-8 rounded-lg border px-2.5 text-sm"
+          className="border-input bg-background h-11 w-full min-w-0 rounded-lg border px-2.5 text-sm"
           value={values.assignmentId}
           disabled={disabled}
           onChange={(event) => onChange?.({ ...values, assignmentId: event.target.value })}
@@ -47,9 +48,6 @@ export function RequestChangeForm({
           {assignments.map((row) => (
             <option key={row.id} value={row.id}>
               {row.roleName} · {row.stateLabel}
-              {row.recommendedChange && types.includes(row.recommendedChange)
-                ? ` · ${ASSIGNMENT_CHANGE_LABEL[row.recommendedChange]}`
-                : ''}
             </option>
           ))}
         </select>
@@ -65,7 +63,7 @@ export function RequestChangeForm({
         <FieldLabel htmlFor={`${idPrefix}-change`}>Requested change</FieldLabel>
         <select
           id={`${idPrefix}-change`}
-          className="border-input bg-background h-8 rounded-lg border px-2.5 text-sm"
+          className="border-input bg-background h-11 w-full min-w-0 rounded-lg border px-2.5 text-sm"
           value={values.changeType}
           disabled={disabled}
           onChange={(event) => onChange?.({ ...values, changeType: event.target.value as PrivilegedChangeType })}
@@ -88,8 +86,32 @@ export function RequestChangeForm({
           disabled={disabled}
           onChange={(event) => onChange?.({ ...values, reason: event.target.value })}
           placeholder="Why this assignment should change. This is stored on the audit trail."
+          className="placeholder:text-[#475569] disabled:bg-[#F1F5F9] disabled:text-[#334155] disabled:opacity-100"
         />
       </Field>
+    </div>
+  )
+}
+
+export function RequestChangeActions({
+  pending = false,
+  canSubmit = false,
+  onSubmit,
+  onCancel,
+}: {
+  pending?: boolean
+  canSubmit?: boolean
+  onSubmit?: () => void
+  onCancel?: () => void
+}) {
+  return (
+    <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <Button type="button" variant="outline" className="h-11 min-h-11" disabled={pending} onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button type="button" className="h-11 min-h-11" disabled={pending || !canSubmit} onClick={onSubmit}>
+        {pending ? 'Submitting…' : 'Submit request'}
+      </Button>
     </div>
   )
 }

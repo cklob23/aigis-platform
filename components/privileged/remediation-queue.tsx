@@ -4,19 +4,23 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ExternalLink } from 'lucide-react'
 import { formatDate } from '@/lib/format'
-import { MARK_CHANGE_MADE, OPEN_IN_ENTRA, PRIVILEGED_NEVER_WRITES, REQUESTER_CANNOT_APPROVE, TWO_APPROVALS_NEEDED } from '@/lib/privileged/copy'
+import { ONE_APPROVAL_NEEDED, OPEN_IN_ENTRA, PRIVILEGED_NEVER_WRITES, REQUESTER_CANNOT_APPROVE, TWO_APPROVALS_NEEDED, WAITING_FOR_SCAN } from '@/lib/privileged/copy'
 import { changeTypeLabel, queuePermissions, statusLabel, type PrivilegedQueueItem, type PrivilegedQueueViewer } from '@/lib/privileged/remediation-view'
 import { ProgressStepper } from '@/components/privileged/progress-stepper'
 import { RemediationTimeline } from '@/components/privileged/remediation-timeline'
 import { RemediationActionBar } from '@/components/privileged/remediation-action-bar'
 import { TierBadge } from '@/components/privileged/tier-badge'
-import { cn } from '@/lib/utils'
 
 function statusClass(status: PrivilegedQueueItem['status']) {
-  if (status === 'pending') return 'border-warning/40 text-warning'
+  if (status === 'pending') return 'border-[#92400E]/35 text-[#92400E]'
   if (status === 'approved' || status === 'change_marked' || status === 'verified') return 'border-success/40 text-success'
   if (status === 'declined' || status === 'cancelled') return 'border-destructive/40 text-destructive'
   return ''
+}
+
+function approvalsChip(item: PrivilegedQueueItem) {
+  const needed = item.requiredApprovals === 2 ? TWO_APPROVALS_NEEDED : ONE_APPROVAL_NEEDED
+  return `${item.approvalCount} of ${item.requiredApprovals} · ${needed}`
 }
 
 export function RemediationQueue({
@@ -51,25 +55,20 @@ export function RemediationQueue({
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <TierBadge tier={item.privilegeTier} />
-                  <Badge variant="outline" className={cn('capitalize', statusClass(item.status))}>
+                  <Badge variant="outline" className={statusClass(item.status)}>
                     {statusLabel(item.status)}
                   </Badge>
-                  {item.status === 'pending' && (
-                    <Badge variant="outline">
-                      {item.approvalCount} of {item.requiredApprovals}
-                      {item.requiredApprovals === 2 ? ` · ${TWO_APPROVALS_NEEDED}` : ''}
-                    </Badge>
-                  )}
+                  {item.status === 'pending' && <Badge variant="outline">{approvalsChip(item)}</Badge>}
                   {item.status === 'change_marked' && (
                     <Badge variant="outline" className="border-success/40 text-success">
-                      {MARK_CHANGE_MADE}
+                      {WAITING_FOR_SCAN}
                     </Badge>
                   )}
                 </div>
               </div>
               <ProgressStepper status={item.status} />
             </CardHeader>
-            <CardContent className="flex flex-col gap-4 md:flex-row">
+            <CardContent className="flex flex-col gap-4 md:flex-row md:items-start">
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <p className="text-sm text-pretty">{item.reason}</p>
                 <p className="text-muted-foreground text-xs">

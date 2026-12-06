@@ -2,6 +2,8 @@ import { Button } from '@/components/ui/button'
 import { MARK_CHANGE_MADE } from '@/lib/privileged/copy'
 import type { PrivilegedQueuePermissions } from '@/lib/privileged/remediation-view'
 
+const HIT = 'h-11 min-h-11 w-full'
+
 export function RemediationActionBar({
   permissions,
   pending = false,
@@ -26,34 +28,34 @@ export function RemediationActionBar({
   }
 
   return (
-    <div className="flex flex-col items-stretch gap-2 md:items-end">
+    <div className="flex w-full flex-col items-stretch gap-2 md:w-56 md:shrink-0">
       {(permissions.canApprove || permissions.canDecline) && (
         <input
           value={note}
           onChange={onNote ? (event) => onNote(event.target.value) : undefined}
           readOnly={!onNote}
           placeholder="Optional note"
-          className="border-input bg-background h-8 rounded-lg border px-2.5 text-xs"
+          className="border-input bg-background min-h-11 w-full rounded-lg border px-2.5 text-sm"
         />
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2">
         {permissions.canApprove && (
-          <Button size="sm" disabled={pending} onClick={onApprove}>
+          <Button className={HIT} disabled={pending} onClick={onApprove}>
             {pending ? 'Saving…' : permissions.approveLabel}
           </Button>
         )}
         {permissions.canDecline && (
-          <Button size="sm" variant="outline" disabled={pending} onClick={onDecline}>
+          <Button className={HIT} variant="outline" disabled={pending} onClick={onDecline}>
             Decline
           </Button>
         )}
         {permissions.canMarkMade && (
-          <Button size="sm" disabled={pending} onClick={onMarkMade}>
+          <Button className={HIT} disabled={pending} onClick={onMarkMade}>
             {pending ? 'Saving…' : MARK_CHANGE_MADE}
           </Button>
         )}
         {permissions.canCancel && (
-          <Button size="sm" variant="ghost" disabled={pending} onClick={onCancel}>
+          <Button className={HIT} variant="outline" disabled={pending} onClick={onCancel}>
             Cancel request
           </Button>
         )}

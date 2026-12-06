@@ -3,7 +3,7 @@ import { TIER_LABEL } from '@/lib/privileged/view'
 
 const TIER_PILL: Record<0 | 1 | 2, string> = {
   0: 'bg-[#FEE2E2] text-[#B91C1C]',
-  1: 'bg-[#FEF3C7] text-[#B45309]',
+  1: 'bg-[#FEF3C7] text-[#92400E]',
   2: 'bg-[#F1F5F9] text-[#475569]',
 }
 

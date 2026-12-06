@@ -27,6 +27,10 @@ export const REQUESTER_CANNOT_APPROVE = 'You cannot approve your own request.'
 
 export const TWO_APPROVALS_NEEDED = '2 approvals needed'
 
+export const ONE_APPROVAL_NEEDED = '1 approval needed'
+
+export const WAITING_FOR_SCAN = 'Waiting for scan'
+
 export const CHANGED_IN_MICROSOFT = 'Changed in Microsoft'
 
 export const READ_ONLY_PRIVILEGED_TITLE = 'Details are limited to audit roles'

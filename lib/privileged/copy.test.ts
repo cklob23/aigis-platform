@@ -37,9 +37,12 @@ describe('dashboard subtitle copy', () => {
 
   it('keeps Mark change made copy on the live privileged queue', () => {
     const queue = readFileSync(path.join(root, 'components/privileged/remediation-queue.tsx'), 'utf8')
-    expect(queue).toContain('MARK_CHANGE_MADE')
+    const actions = readFileSync(path.join(root, 'components/privileged/remediation-action-bar.tsx'), 'utf8')
+    expect(actions).toContain('MARK_CHANGE_MADE')
     expect(queue).toContain('REQUESTER_CANNOT_APPROVE')
     expect(queue).toContain('TWO_APPROVALS_NEEDED')
+    expect(queue).toContain('ONE_APPROVAL_NEEDED')
+    expect(queue).toContain('WAITING_FOR_SCAN')
     expect(REMEDIATION_PLACEHOLDER).toContain('Mark change made')
   })
 

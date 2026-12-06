@@ -3,12 +3,11 @@
 import { useMemo, useState, useTransition, type ReactElement } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { requestPrivilegedChange } from '@/lib/actions/privileged-remediation'
 import { allowedChangeTypes } from '@/lib/remediation/privileged'
 import type { PrivilegedProfileAssignment } from '@/lib/privileged/profile'
-import { RequestChangeForm, type RequestChangeFormState } from '@/components/privileged/request-change-form'
+import { RequestChangeActions, RequestChangeForm, type RequestChangeFormState } from '@/components/privileged/request-change-form'
 import { TWO_APPROVALS_NEEDED } from '@/lib/privileged/copy'
 
 export function RequestChangeDrawer({
@@ -60,9 +59,11 @@ export function RequestChangeDrawer({
           <RequestChangeForm assignments={assignments} pimAvailable={pimAvailable} values={values} onChange={setValues} />
         </div>
         <SheetFooter>
-          <Button
-            disabled={pending || !values.assignmentId || !values.reason.trim()}
-            onClick={() =>
+          <RequestChangeActions
+            pending={pending}
+            canSubmit={Boolean(values.assignmentId && values.reason.trim())}
+            onCancel={() => setOpen(false)}
+            onSubmit={() =>
               startTransition(async () => {
                 const res = await requestPrivilegedChange({
                   identityId,
@@ -77,9 +78,7 @@ export function RequestChangeDrawer({
                 } else toast.error(res.error)
               })
             }
-          >
-            {pending ? 'Submitting…' : 'Submit request'}
-          </Button>
+          />
         </SheetFooter>
       </SheetContent>
     </Sheet>

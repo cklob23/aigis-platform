@@ -113,7 +113,9 @@ export function stepperIndex(status: PrivilegedRemediationStatus): number {
 }
 
 const ADELE = 'id-adele'
+const LEE = 'id-lee'
 const MEGAN = 'id-megan'
+const MIRIAM = 'id-miriam'
 const NOW = '2026-11-21T15:00:00.000Z'
 const REQUESTED = '2026-11-20T14:00:00.000Z'
 const FIRST_APPROVAL = '2026-11-20T16:30:00.000Z'
@@ -162,12 +164,18 @@ export function privilegedRemediationFixtures(): PrivilegedQueueItem[] {
       privilegeTier: 0,
       requiredApprovals: 2,
       approvalCount: 1,
+      identityId: LEE,
+      identityName: 'Lee Gu',
+      identityEmail: 'lee.gu@northwind.example',
+      roleAssignmentId: 'asg-lee-pra',
+      roleName: 'Privileged Role Administrator',
+      reason: 'Eligible Privileged Role Administrator on a daily account.',
       approvals: [
         {
           approverUserId: GA,
           approverEmail: 'admin@northwind.example',
           decision: 'approve',
-          note: 'Convert standing GA to eligible.',
+          note: 'Convert standing PRA to eligible.',
           createdAt: FIRST_APPROVAL,
         },
       ],
@@ -181,7 +189,11 @@ export function privilegedRemediationFixtures(): PrivilegedQueueItem[] {
       approvalCount: 0,
       requestedBy: AIGIS,
       requesterEmail: 'demo.admin@northwind.example',
-      identityName: 'Adele Vance',
+      identityId: MIRIAM,
+      identityName: 'Miriam Graham',
+      identityEmail: 'miriam.graham@northwind.example',
+      roleAssignmentId: 'elig-miriam-pra',
+      roleName: 'Privileged Role Administrator',
       reason: 'Break-glass should not be a daily account.',
     }),
     item({
@@ -250,6 +262,33 @@ export function privilegedRemediationFixtures(): PrivilegedQueueItem[] {
       ],
     }),
     item({
+      id: 'req-t0-verified',
+      status: 'verified',
+      changeType: 'convert_to_eligible',
+      privilegeTier: 0,
+      requiredApprovals: 2,
+      approvalCount: 2,
+      changeMarkedAt: MARKED,
+      changeMarkedByEmail: 'demo.admin@northwind.example',
+      verificationStatus: 'verified',
+      approvals: [
+        {
+          approverUserId: GA,
+          approverEmail: 'admin@northwind.example',
+          decision: 'approve',
+          note: null,
+          createdAt: FIRST_APPROVAL,
+        },
+        {
+          approverUserId: AIGIS,
+          approverEmail: 'demo.admin@northwind.example',
+          decision: 'approve',
+          note: null,
+          createdAt: SECOND_APPROVAL,
+        },
+      ],
+    }),
+    item({
       id: 'req-declined',
       status: 'declined',
       changeType: 'reduce_scope',
@@ -261,6 +300,7 @@ export function privilegedRemediationFixtures(): PrivilegedQueueItem[] {
       identityEmail: 'megan.bowen@northwind.example',
       roleAssignmentId: 'asg-megan-custom',
       roleName: 'Northwind Privileged Operators',
+      reason: 'Northwind Privileged Operators is tenant-wide. Reduce the group assignment to the clinics administrative unit.',
       approvals: [
         {
           approverUserId: GA,

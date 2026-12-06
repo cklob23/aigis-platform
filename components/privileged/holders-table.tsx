@@ -54,7 +54,7 @@ const OWNER_OPTIONS = [
 ]
 
 const REVIEW_CHIP =
-  'rounded bg-[#FEF3C7] px-1 text-[10px] font-medium text-[#B45309] dark:bg-warning/15 dark:text-[#F5AE39]'
+  'rounded bg-[#FEF3C7] px-1 text-[10px] font-medium text-[#92400E] dark:bg-warning/15 dark:text-[#F5AE39]'
 const STICKY_BELOW_1440 = 'min-[1440px]:static min-[1440px]:z-auto min-[1440px]:after:hidden'
 
 export function HoldersTable({

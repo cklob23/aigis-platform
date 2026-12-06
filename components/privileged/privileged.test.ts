@@ -24,7 +24,7 @@ import { HoldersTableStatic } from '@/components/privileged/holders-table'
 import { RolesTable } from '@/components/privileged/roles-table'
 import { ReadOnlySummary } from '@/components/privileged/read-only-summary'
 import { RemediationQueue } from '@/components/privileged/remediation-queue'
-import { RequestChangeForm } from '@/components/privileged/request-change-form'
+import { RequestChangeActions, RequestChangeForm } from '@/components/privileged/request-change-form'
 import { privilegedRemediationFixtures, FIXTURE_VIEWERS } from '@/lib/privileged/remediation-view'
 import { PrivilegedDashboardCard } from '@/components/privileged/dashboard-card'
 import { PrivilegedOverview } from '@/components/privileged/overview'
@@ -166,13 +166,22 @@ describe('privileged remediation queue', () => {
     const html = renderToStaticMarkup(
       createElement(RemediationQueue, { items, viewer: FIXTURE_VIEWERS.approver }),
     )
-    expect(html).toContain('0 of 2')
-    expect(html).toContain('1 of 2')
+    expect(html).toContain('0 of 2 · 2 approvals needed')
+    expect(html).toContain('1 of 2 · 2 approvals needed')
+    expect(html).toContain('0 of 1 · 1 approval needed')
     expect(html).toContain('Approve (2 of 2)')
     expect(html).toContain(TWO_APPROVALS_NEEDED)
     expect(html).toContain(MARK_CHANGE_MADE)
     expect(html).toContain('Changed in Microsoft')
+    expect(html).toContain('Waiting for scan')
+    expect(html).toContain('Pending approval')
+    expect(html).not.toContain('Pending Approval')
     expect(html).toContain('AIGIS never changes Microsoft Entra')
+    expect(html).toContain('Adele Vance')
+    expect(html).toContain('Lee Gu')
+    expect(html).toContain('Miriam Graham')
+    expect(html).toContain('Megan Bowen')
+    expect(html).toContain('min-h-11')
   })
 
   it('shows the requester-blocked copy on their own request', () => {
@@ -182,7 +191,40 @@ describe('privileged remediation queue', () => {
     )
     expect(html).toContain(REQUESTER_CANNOT_APPROVE)
     expect(html).toContain('data-requester-blocked="true"')
+    expect(html).toContain('Miriam Graham')
     expect(html).not.toContain('Approve (1 of 2)')
+  })
+
+  it('does not show Mark change made as a status on a changed-in-Microsoft card', () => {
+    const marked = items.filter((row) => row.id === 'req-t0-marked')
+    const html = renderToStaticMarkup(
+      createElement(RemediationQueue, { items: marked, viewer: FIXTURE_VIEWERS.approver }),
+    )
+    expect(html).toContain('Changed in Microsoft')
+    expect(html).toContain('Waiting for scan')
+    expect(html).not.toMatch(/>Mark change made</)
+  })
+
+  it('shows Requested done and Declined in place of step 2, with a matching reduce-scope reason', () => {
+    const declined = items.filter((row) => row.id === 'req-declined')
+    const html = renderToStaticMarkup(
+      createElement(RemediationQueue, { items: declined, viewer: FIXTURE_VIEWERS.approver }),
+    )
+    expect(html).toContain('1. Requested')
+    expect(html).toContain('2. Declined')
+    expect(html).not.toContain('2. Approved')
+    expect(html).toContain('Reduce scope')
+    expect(html).toContain('clinics administrative unit')
+    expect(html).not.toContain('Standing Tier 0 assignment while PIM is available.')
+  })
+
+  it('renders Verified on scan', () => {
+    const verified = items.filter((row) => row.id === 'req-t0-verified')
+    const html = renderToStaticMarkup(
+      createElement(RemediationQueue, { items: verified, viewer: FIXTURE_VIEWERS.approver }),
+    )
+    expect(html).toContain('Verified on scan')
+    expect(html).toContain('4. Verified on scan')
   })
 })
 
@@ -203,6 +245,8 @@ describe('request change form', () => {
     )
     expect(html).toContain(TWO_APPROVALS_NEEDED)
     expect(html).toContain('Convert to eligible')
+    expect(html).toContain('Global Administrator · Permanent')
+    expect(html).not.toContain('Permanent · Convert to eligible')
     const noP2 = renderToStaticMarkup(
       createElement(RequestChangeForm, {
         assignments: profile.assignments,
@@ -217,6 +261,13 @@ describe('request change form', () => {
     expect(noP2).toContain('does not have Entra ID P2')
     expect(noP2).toContain('Convert to eligible is hidden')
     expect(noP2).not.toMatch(/<option[^>]*>Convert to eligible<\/option>/)
+  })
+
+  it('renders Submit request and Cancel on the request actions', () => {
+    const html = renderToStaticMarkup(createElement(RequestChangeActions, { canSubmit: true }))
+    expect(html).toContain('Submit request')
+    expect(html).toContain('Cancel')
+    expect(html).toContain('min-h-11')
   })
 })
 
@@ -270,6 +321,15 @@ describe('High risk badge contrast', () => {
     expect(src).not.toContain('text-[#9A3412]')
     expect(src).not.toContain('opacity-80')
     expect(src).toContain('text-[#991B1B]')
+  })
+})
+
+describe('dev gallery', () => {
+  it('is not reachable in production unless AIGIS_DEV_GALLERY is set', () => {
+    const src = readFileSync(path.join(root, 'app/dev/privileged-remediation-gallery/page.tsx'), 'utf8')
+    expect(src).toContain("process.env.NODE_ENV === 'production'")
+    expect(src).toContain('AIGIS_DEV_GALLERY')
+    expect(src).toContain('notFound()')
   })
 })
 
