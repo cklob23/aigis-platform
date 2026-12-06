@@ -5,9 +5,11 @@
 -- Not part of the supabase migration chain. Owner-run only. Single
 -- transaction: a failure leaves the catalog as it was.
 --
--- If privileged (subject_kind = 'role_assignment') rows exist, this file
--- raises and does not alter the catalog. Delete those rows first (their
--- remediation_approvals cascade). After this file: run
+-- Rollback gates on remediation_actions.subject_kind = 'role_assignment'
+-- rows. That is intended: those are privileged requests and must be
+-- deleted first (their remediation_approvals cascade). Guest rows
+-- (subject_kind = 'guest') may stay. If any role_assignment row exists,
+-- this file raises and does not alter the catalog. After this file: run
 -- supabase/sql/0011_precheck.sql to confirm the post-0009/0010 shape is back.
 
 -- Abort-on-fail: every gate uses RAISE EXCEPTION (run with psql -v ON_ERROR_STOP=1).

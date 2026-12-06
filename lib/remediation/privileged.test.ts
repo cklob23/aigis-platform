@@ -12,6 +12,8 @@ import {
   hasApproved,
   nextStatusAfterApproval,
   requiredApprovals,
+  settingsRemediationVisible,
+  showPrivilegedQueueLink,
   type PrivilegedActionSnapshot,
   type PrivilegedApprovalSnapshot,
 } from '@/lib/remediation/privileged'
@@ -126,7 +128,23 @@ describe('privileged remediation import boundary', () => {
     expect(src).toMatch(/Privileged change requests are approved from Privileged access/)
     const settings = readFileSync(path.join(root, 'app/(app)/settings/remediation/page.tsx'), 'utf8')
     expect(settings).toContain('/privileged?tab=remediation')
+    expect(settings).toContain('settingsRemediationVisible')
+    expect(settings).toContain('showPrivilegedQueueLink')
+    expect(settings).toContain('privilegedPagesEnabled')
     expect(settings).not.toMatch(/approvePendingRemediation[\s\S]*role_assignment/)
+  })
+})
+
+describe('settings remediation when privileged flag is off', () => {
+  it('hides privileged rows and the Open privileged queue link', () => {
+    const privileged = action({ subjectKind: 'role_assignment', status: 'pending' })
+    const guest = action({ subjectKind: 'guest', status: 'pending' })
+    expect(settingsRemediationVisible(privileged, false)).toBe(false)
+    expect(settingsRemediationVisible(guest, false)).toBe(true)
+    expect(settingsRemediationVisible(privileged, true)).toBe(true)
+    expect(showPrivilegedQueueLink(privileged, false)).toBe(false)
+    expect(showPrivilegedQueueLink(privileged, true)).toBe(true)
+    expect(showPrivilegedQueueLink(guest, true)).toBe(false)
   })
 })
 

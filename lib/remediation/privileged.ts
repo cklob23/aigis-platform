@@ -60,6 +60,22 @@ export function isPrivilegedRemediation(action: Pick<PrivilegedActionSnapshot, '
   return action.subjectKind === 'role_assignment'
 }
 
+/** Settings > Remediation hides privileged rows when the tenant flag is off. */
+export function settingsRemediationVisible(
+  action: Pick<PrivilegedActionSnapshot, 'subjectKind'>,
+  privilegedEnabled: boolean,
+) {
+  return privilegedEnabled || !isPrivilegedRemediation(action)
+}
+
+/** "Open privileged queue" is only for pending privileged rows while the flag is on. */
+export function showPrivilegedQueueLink(
+  action: Pick<PrivilegedActionSnapshot, 'subjectKind'> & { status: string },
+  privilegedEnabled: boolean,
+) {
+  return privilegedEnabled && isPrivilegedRemediation(action) && action.status === 'pending'
+}
+
 export function requiredApprovals(tier: 0 | 1 | 2): 1 | 2 {
   return tier === 0 ? 2 : 1
 }

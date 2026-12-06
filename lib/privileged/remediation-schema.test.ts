@@ -104,6 +104,9 @@ describe('0011 privileged remediation (local postgres)', () => {
     expect(scalar(`select relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'remediation_approvals'`)).toBe('t')
     expect(scalar(`select count(*) from pg_policies where tablename = 'remediation_approvals'`)).toBe('0')
     expect(scalar(`select proconfig::text from pg_proc where proname = 'remediation_approvals_not_requester'`)).toMatch(/search_path=public, pg_temp/)
+    expect(scalar(`select pg_get_triggerdef(oid) from pg_trigger where tgname = 'remediation_approvals_not_requester' and not tgisinternal`)).toMatch(
+      /BEFORE INSERT OR UPDATE OF approver_user_id, remediation_action_id/i,
+    )
   })
 
   it('keeps guest inserts working without privileged columns', () => {
@@ -156,6 +159,15 @@ describe('0011 privileged remediation (local postgres)', () => {
        values ('${TENANT}', '${ACTION}', '${APPROVER_TWO}', 'aigis@test.example', 'approve')`,
     ])
     expect(scalar(`select count(*) from remediation_approvals where remediation_action_id = '${ACTION}'`)).toBe('2')
+  })
+
+  it('rejects updating an approval so the approver becomes the requester', () => {
+    expect(insertExpectFail(
+      `update remediation_approvals
+       set approver_user_id = '${REQUESTER}'
+       where remediation_action_id = '${ACTION}' and approver_user_id = '${APPROVER}'`,
+    )).toMatch(/approver cannot be the requester/)
+    expect(scalar(`select count(*) from remediation_approvals where remediation_action_id = '${ACTION}' and approver_user_id = '${REQUESTER}'`)).toBe('0')
   })
 
   it('rollback gate blocks while privileged rows exist, then succeeds after delete', () => {

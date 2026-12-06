@@ -6,6 +6,7 @@
 --   new columns and checks exist and are validated
 --   existing rows are subject_kind = guest
 --   trigger exists with search_path = public, pg_temp
+--   trigger fires BEFORE INSERT OR UPDATE (approver_user_id, remediation_action_id)
 --   remediation_approvals RLS on, 0 policies, 0 rows
 --   indexes valid
 
@@ -19,6 +20,7 @@ declare
   con text;
   convalidated boolean;
   proconfig text[];
+  trigdef text;
   guest_kind bigint;
   privileged_kind bigint;
 begin
@@ -79,11 +81,19 @@ begin
     raise exception '0011 postcheck failed: existing rows are not all subject_kind = guest';
   end if;
 
-  if not exists (
-    select 1 from pg_trigger
-    where tgname = 'remediation_approvals_not_requester' and tgisinternal = false
-  ) then
+  select pg_get_triggerdef(t.oid) into trigdef
+  from pg_trigger t
+  join pg_class c on c.oid = t.tgrelid
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public'
+    and c.relname = 'remediation_approvals'
+    and t.tgname = 'remediation_approvals_not_requester'
+    and t.tgisinternal = false;
+  if trigdef is null then
     raise exception '0011 postcheck failed: remediation_approvals_not_requester trigger missing';
+  end if;
+  if trigdef !~* 'BEFORE INSERT OR UPDATE' or trigdef !~* 'approver_user_id' then
+    raise exception '0011 postcheck failed: remediation_approvals_not_requester must be BEFORE INSERT OR UPDATE of approver_user_id, got %', trigdef;
   end if;
 
   select p.proconfig into proconfig

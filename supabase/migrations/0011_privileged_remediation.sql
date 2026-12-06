@@ -204,7 +204,7 @@ create index remediation_approvals_tenant_action_idx
   on remediation_approvals (tenant_id, remediation_action_id);
 
 comment on table remediation_approvals is
-  'One approval or decline per administrator per privileged request. The requester cannot insert a row.';
+  'One approval or decline per administrator per privileged request. The requester cannot insert or update a row as approver.';
 
 create or replace function remediation_approvals_not_requester()
 returns trigger
@@ -225,7 +225,7 @@ end;
 $$;
 
 create trigger remediation_approvals_not_requester
-  before insert on remediation_approvals
+  before insert or update of approver_user_id, remediation_action_id on remediation_approvals
   for each row
   execute function remediation_approvals_not_requester();
 

@@ -325,11 +325,16 @@ describe('High risk badge contrast', () => {
 })
 
 describe('dev gallery', () => {
-  it('is not reachable in production unless AIGIS_DEV_GALLERY is set', () => {
+  it('is dynamic and 404s in production mode', async () => {
     const src = readFileSync(path.join(root, 'app/dev/privileged-remediation-gallery/page.tsx'), 'utf8')
-    expect(src).toContain("process.env.NODE_ENV === 'production'")
-    expect(src).toContain('AIGIS_DEV_GALLERY')
+    expect(src).toContain("export const dynamic = 'force-dynamic'")
+    expect(src).toContain('privilegedGalleryUnavailable()')
     expect(src).toContain('notFound()')
+    expect(src).not.toContain('AIGIS_DEV_GALLERY')
+    const { privilegedGalleryUnavailable } = await import('@/app/dev/privileged-remediation-gallery/page')
+    expect(privilegedGalleryUnavailable('production')).toBe(true)
+    expect(privilegedGalleryUnavailable('development')).toBe(false)
+    expect(privilegedGalleryUnavailable('test')).toBe(false)
   })
 })
 

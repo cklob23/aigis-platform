@@ -8,6 +8,12 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { TWO_APPROVALS_NEEDED } from '@/lib/privileged/copy'
 
 export const metadata = { title: 'Privileged remediation gallery' }
+export const dynamic = 'force-dynamic'
+
+/** Fixture gallery is request-time only and 404s in production builds. */
+export function privilegedGalleryUnavailable(nodeEnv: string | undefined = process.env.NODE_ENV) {
+  return nodeEnv === 'production'
+}
 
 function Frame({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -19,9 +25,7 @@ function Frame({ id, title, children }: { id: string; title: string; children: R
 }
 
 export default function PrivilegedRemediationGalleryPage() {
-  if (process.env.NODE_ENV === 'production' && process.env.AIGIS_DEV_GALLERY !== 'true') {
-    notFound()
-  }
+  if (privilegedGalleryUnavailable()) notFound()
   const items = privilegedRemediationFixtures()
   const adele = privilegedProfileFixture(true, 'id-adele')
   const noP2 = privilegedDemoAdeleProfile(false)
