@@ -14,6 +14,7 @@ const REQUESTER = '00000000-0000-0000-0000-000000000011'
 const APPROVER = '00000000-0000-0000-0000-000000000012'
 const APPROVER_TWO = '00000000-0000-0000-0000-000000000013'
 const ACTION = '00000000-0000-0000-0000-000000000e21'
+const ACTION_BY_APPROVER = '00000000-0000-0000-0000-000000000e24'
 const GUEST_ACTION = '00000000-0000-0000-0000-000000000901'
 
 function psql(args: string[]) {
@@ -168,6 +169,26 @@ describe('0011 privileged remediation (local postgres)', () => {
        where remediation_action_id = '${ACTION}' and approver_user_id = '${APPROVER}'`,
     )).toMatch(/approver cannot be the requester/)
     expect(scalar(`select count(*) from remediation_approvals where remediation_action_id = '${ACTION}' and approver_user_id = '${REQUESTER}'`)).toBe('0')
+  })
+
+  it('rejects moving an approval onto a request the approver authored', () => {
+    psql([
+      '-c',
+      `insert into remediation_actions (
+         id, tenant_id, identity_id, action_type, status, requested_by, reason, subject_kind,
+         role_assignment_id, change_type, tier, required_approvals
+       ) values (
+         '${ACTION_BY_APPROVER}', '${TENANT}', '${HUB}', 'convert_to_eligible', 'pending', '${APPROVER}', 'approver own request',
+         'role_assignment', '${ASG}', 'convert_to_eligible', 0, 2
+       )`,
+    ])
+    expect(insertExpectFail(
+      `update remediation_approvals
+       set remediation_action_id = '${ACTION_BY_APPROVER}'
+       where remediation_action_id = '${ACTION}' and approver_user_id = '${APPROVER}'`,
+    )).toMatch(/approver cannot be the requester/)
+    expect(scalar(`select count(*) from remediation_approvals where remediation_action_id = '${ACTION_BY_APPROVER}'`)).toBe('0')
+    expect(scalar(`select count(*) from remediation_approvals where remediation_action_id = '${ACTION}' and approver_user_id = '${APPROVER}'`)).toBe('1')
   })
 
   it('rollback gate blocks while privileged rows exist, then succeeds after delete', () => {

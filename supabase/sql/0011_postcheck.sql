@@ -92,8 +92,10 @@ begin
   if trigdef is null then
     raise exception '0011 postcheck failed: remediation_approvals_not_requester trigger missing';
   end if;
-  if trigdef !~* 'BEFORE INSERT OR UPDATE' or trigdef !~* 'approver_user_id' then
-    raise exception '0011 postcheck failed: remediation_approvals_not_requester must be BEFORE INSERT OR UPDATE of approver_user_id, got %', trigdef;
+  if trigdef !~* 'BEFORE INSERT OR UPDATE'
+     or trigdef !~* 'approver_user_id'
+     or trigdef !~* 'remediation_action_id' then
+    raise exception '0011 postcheck failed: remediation_approvals_not_requester must be BEFORE INSERT OR UPDATE OF approver_user_id, remediation_action_id, got %', trigdef;
   end if;
 
   select p.proconfig into proconfig
