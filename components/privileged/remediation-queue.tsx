@@ -13,8 +13,8 @@ import { TierBadge } from '@/components/privileged/tier-badge'
 
 function statusClass(status: PrivilegedQueueItem['status']) {
   if (status === 'pending') return 'border-[#92400E]/35 text-[#92400E]'
-  if (status === 'approved' || status === 'change_marked' || status === 'verified') return 'border-success/40 text-success'
-  if (status === 'declined' || status === 'cancelled') return 'border-destructive/40 text-destructive'
+  if (status === 'approved' || status === 'change_marked' || status === 'verified') return 'border-[#047857]/35 text-[#047857]'
+  if (status === 'declined' || status === 'cancelled') return 'border-[#B91C1C]/35 text-[#B91C1C]'
   return ''
 }
 
@@ -60,7 +60,7 @@ export function RemediationQueue({
                   </Badge>
                   {item.status === 'pending' && <Badge variant="outline">{approvalsChip(item)}</Badge>}
                   {item.status === 'change_marked' && (
-                    <Badge variant="outline" className="border-success/40 text-success">
+                    <Badge variant="outline" className="border-[#047857]/35 text-[#047857]">
                       {WAITING_FOR_SCAN}
                     </Badge>
                   )}

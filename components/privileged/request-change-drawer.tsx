@@ -8,7 +8,7 @@ import { requestPrivilegedChange } from '@/lib/actions/privileged-remediation'
 import { allowedChangeTypes } from '@/lib/remediation/privileged'
 import type { PrivilegedProfileAssignment } from '@/lib/privileged/profile'
 import { RequestChangeActions, RequestChangeForm, type RequestChangeFormState } from '@/components/privileged/request-change-form'
-import { TWO_APPROVALS_NEEDED } from '@/lib/privileged/copy'
+import { PRIVILEGED_NEVER_WRITES } from '@/lib/privileged/copy'
 
 export function RequestChangeDrawer({
   identityId,
@@ -35,9 +35,6 @@ export function RequestChangeDrawer({
   const [values, setValues] = useState(initial)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
-  const selected = assignments.find((row) => row.id === values.assignmentId)
-  const tier0 = selected?.privilegeTier === 0
-
   return (
     <Sheet
       open={open}
@@ -50,10 +47,7 @@ export function RequestChangeDrawer({
       <SheetContent side="right" className="sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>Request a change</SheetTitle>
-          <SheetDescription>
-            {tier0 ? `Tier 0 · ${TWO_APPROVALS_NEEDED}. ` : 'One administrator approval. '}
-            AIGIS only records the request. A human changes Entra.
-          </SheetDescription>
+          <SheetDescription className="sr-only">{PRIVILEGED_NEVER_WRITES}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4">
           <RequestChangeForm assignments={assignments} pimAvailable={pimAvailable} values={values} onChange={setValues} />

@@ -2,7 +2,8 @@ import { Button } from '@/components/ui/button'
 import { MARK_CHANGE_MADE } from '@/lib/privileged/copy'
 import type { PrivilegedQueuePermissions } from '@/lib/privileged/remediation-view'
 
-const HIT = 'h-11 min-h-11 w-full'
+const HIT = 'box-border h-[44px] min-h-[44px] w-full py-0 leading-none'
+const HIT_STYLE = { height: 44, minHeight: 44 } as const
 
 export function RemediationActionBar({
   permissions,
@@ -35,27 +36,28 @@ export function RemediationActionBar({
           onChange={onNote ? (event) => onNote(event.target.value) : undefined}
           readOnly={!onNote}
           placeholder="Optional note"
-          className="border-input bg-background min-h-11 w-full rounded-lg border px-2.5 text-sm"
+          className="border-input bg-background box-border h-[44px] min-h-[44px] w-full rounded-lg border px-2.5 text-sm leading-none placeholder:text-[#5B646F]"
+          style={HIT_STYLE}
         />
       )}
       <div className="flex flex-col gap-2">
         {permissions.canApprove && (
-          <Button className={HIT} disabled={pending} onClick={onApprove}>
+          <Button className={HIT} style={HIT_STYLE} disabled={pending} onClick={onApprove}>
             {pending ? 'Saving…' : permissions.approveLabel}
           </Button>
         )}
         {permissions.canDecline && (
-          <Button className={HIT} variant="outline" disabled={pending} onClick={onDecline}>
+          <Button className={HIT} style={HIT_STYLE} variant="outline" disabled={pending} onClick={onDecline}>
             Decline
           </Button>
         )}
         {permissions.canMarkMade && (
-          <Button className={HIT} disabled={pending} onClick={onMarkMade}>
+          <Button className={HIT} style={HIT_STYLE} disabled={pending} onClick={onMarkMade}>
             {pending ? 'Saving…' : MARK_CHANGE_MADE}
           </Button>
         )}
         {permissions.canCancel && (
-          <Button className={HIT} variant="outline" disabled={pending} onClick={onCancel}>
+          <Button className={HIT} style={HIT_STYLE} variant="outline" disabled={pending} onClick={onCancel}>
             Cancel request
           </Button>
         )}

@@ -4,8 +4,7 @@ import { RequestChangeActions, RequestChangeForm } from '@/components/privileged
 import { RemediationQueue } from '@/components/privileged/remediation-queue'
 import { privilegedDemoAdeleProfile, privilegedProfileFixture } from '@/lib/privileged/fixtures'
 import { FIXTURE_VIEWERS, privilegedRemediationFixtures } from '@/lib/privileged/remediation-view'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { TWO_APPROVALS_NEEDED } from '@/lib/privileged/copy'
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 
 export const metadata = { title: 'Privileged remediation gallery' }
 export const dynamic = 'force-dynamic'
@@ -42,9 +41,6 @@ export default function PrivilegedRemediationGalleryPage() {
         <Card className="sm:max-w-lg">
           <CardHeader>
             <CardTitle>Request a change</CardTitle>
-            <CardDescription>
-              Tier 0 · {TWO_APPROVALS_NEEDED}. AIGIS only records the request. A human changes Entra.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <RequestChangeForm assignments={adele.assignments} pimAvailable values={t0Values} />

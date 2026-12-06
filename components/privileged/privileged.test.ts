@@ -181,7 +181,10 @@ describe('privileged remediation queue', () => {
     expect(html).toContain('Lee Gu')
     expect(html).toContain('Miriam Graham')
     expect(html).toContain('Megan Bowen')
-    expect(html).toContain('min-h-11')
+    expect(html).toContain('min-h-[44px]')
+    expect(html).toContain('#047857')
+    expect(html).toContain('#B91C1C')
+    expect(html).toContain('placeholder:text-[#5B646F]')
   })
 
   it('shows the requester-blocked copy on their own request', () => {
@@ -268,6 +271,30 @@ describe('request change form', () => {
     expect(html).toContain('Submit request')
     expect(html).toContain('Cancel')
     expect(html).toContain('min-h-11')
+  })
+
+  it('keeps the never-writes paragraph and assignment helper, not a drawer top line', () => {
+    const profile = privilegedProfileFixture(true, 'id-adele')
+    const t0 = profile.assignments.find((row) => row.privilegeTier === 0) ?? profile.assignments[0]
+    const html = renderToStaticMarkup(
+      createElement(RequestChangeForm, {
+        assignments: profile.assignments,
+        pimAvailable: true,
+        values: {
+          assignmentId: t0?.id ?? '',
+          changeType: 'convert_to_eligible',
+          reason: 'Standing GA',
+        },
+      }),
+    )
+    expect(html).toContain('AIGIS never changes Microsoft Entra')
+    expect(html).toContain(`Tier 0 · ${TWO_APPROVALS_NEEDED}`)
+    expect(html).not.toContain('AIGIS only records the request')
+    const drawer = readFileSync(path.join(root, 'components/privileged/request-change-drawer.tsx'), 'utf8')
+    const gallery = readFileSync(path.join(root, 'app/dev/privileged-remediation-gallery/page.tsx'), 'utf8')
+    expect(drawer).not.toContain('AIGIS only records the request')
+    expect(gallery).not.toContain('AIGIS only records the request')
+    expect(drawer).toContain('sr-only')
   })
 })
 
