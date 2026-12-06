@@ -18,10 +18,12 @@ export function IdentityProfile({
   profile,
   aiEnabled,
   explainError = false,
+  canRequest = false,
 }: {
   profile: PrivilegedIdentityProfile
   aiEnabled: boolean
   explainError?: boolean
+  canRequest?: boolean
 }) {
   return (
     <>
@@ -58,7 +60,7 @@ export function IdentityProfile({
             initialError={explainError}
           />
         </RiskFactorList>
-        <RecommendationCard profile={profile} />
+        <RecommendationCard profile={profile} canRequest={canRequest} />
       </div>
 
       <AssignmentsTable assignments={profile.assignments} pimAvailable={profile.pimAvailable} />

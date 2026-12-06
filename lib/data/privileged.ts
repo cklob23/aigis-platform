@@ -24,7 +24,10 @@ import {
   type PrivilegedRoleRow,
   type PrivilegedSummary,
 } from '@/lib/privileged/view'
-import type { IdentityOwnerKind, RecommendedAction, RiskFactor } from '@/lib/types'
+import type { IdentityOwnerKind, PrivilegedRemediationStatus, RecommendedAction, RiskFactor } from '@/lib/types'
+import { isPrivilegedChangeType } from '@/lib/remediation/privileged'
+import type { PrivilegedQueueItem } from '@/lib/privileged/remediation-view'
+import { entraPimRolesUrl } from '@/lib/privileged/links'
 
 type IdentityQueryRow = PrivilegedIdentityRow & { owner_display_name?: string | null }
 type AssignmentQueryRow = PrivilegedAssignmentRow & { removed_at?: string | null }
@@ -281,7 +284,7 @@ export async function getPrivilegedIdentity(
       .order('created_at', { ascending: false }),
     supabase
       .from('remediation_actions')
-      .select('id,action_type,status,created_at')
+      .select('id,action_type,status,created_at,change_type,required_approvals,subject_kind')
       .eq('tenant_id', tenantId)
       .eq('identity_id', identityId)
       .order('created_at', { ascending: false }),
@@ -324,12 +327,14 @@ export async function getPrivilegedIdentity(
       decidedAt: (row.decided_at as string | null) ?? null,
     }
   })
-  const requestRows = (remediations.data ?? []).map((row) => ({
-    id: row.id as string,
-    actionType: row.action_type as string,
-    status: row.status as string,
-    createdAt: row.created_at as string,
-  }))
+  const requestRows = (remediations.data ?? [])
+    .filter((row) => (row.subject_kind as string | null) === 'role_assignment')
+    .map((row) => ({
+      id: row.id as string,
+      actionType: ((row.change_type as string | null) ?? (row.action_type as string)) as string,
+      status: row.status as string,
+      createdAt: row.created_at as string,
+    }))
 
   const guest = (guestRow.data ?? null) as GuestRiskQueryRow | null
   return buildPrivilegedProfile({
@@ -368,6 +373,114 @@ export async function getPrivilegedIdentity(
     explanation: explanation.data
       ? { explanation: explanation.data.explanation as string, created_at: explanation.data.created_at as string }
       : null,
+  })
+}
+
+export async function listPrivilegedRemediations(tenantId: string): Promise<PrivilegedQueueItem[]> {
+  const supabase = db()
+  const { data: actions, error } = await supabase
+    .from('remediation_actions')
+    .select(
+      'id,identity_id,role_assignment_id,change_type,action_type,status,required_approvals,tier,reason,requested_by,created_at,change_marked_at,change_marked_by,verification_status,correlation_id',
+    )
+    .eq('tenant_id', tenantId)
+    .eq('subject_kind', 'role_assignment')
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) throw error
+  const rows = actions ?? []
+  if (rows.length === 0) return []
+
+  const actionIds = rows.map((row) => row.id as string)
+  const identityIds = Array.from(new Set(rows.map((row) => row.identity_id as string).filter(Boolean)))
+  const assignmentIds = Array.from(new Set(rows.map((row) => row.role_assignment_id as string).filter(Boolean)))
+  const userIds = Array.from(
+    new Set(
+      rows
+        .flatMap((row) => [row.requested_by as string | null, row.change_marked_by as string | null])
+        .filter((id): id is string => Boolean(id)),
+    ),
+  )
+
+  const [{ data: identities }, { data: assignments }, { data: approvals }, { data: users }] = await Promise.all([
+    identityIds.length
+      ? supabase.from('identities').select('id,display_name,primary_email').eq('tenant_id', tenantId).in('id', identityIds)
+      : Promise.resolve({ data: [] as { id: string; display_name: string | null; primary_email: string | null }[] }),
+    assignmentIds.length
+      ? supabase
+          .from('role_assignments')
+          .select('id,directory_role_id')
+          .eq('tenant_id', tenantId)
+          .in('id', assignmentIds)
+      : Promise.resolve({ data: [] as { id: string; directory_role_id: string }[] }),
+    supabase
+      .from('remediation_approvals')
+      .select('remediation_action_id,approver_user_id,approver_email,decision,note,created_at')
+      .eq('tenant_id', tenantId)
+      .in('remediation_action_id', actionIds)
+      .order('created_at'),
+    userIds.length
+      ? supabase.from('users').select('id,email,display_name').in('id', userIds)
+      : Promise.resolve({ data: [] as { id: string; email: string | null; display_name: string | null }[] }),
+  ])
+
+  const identityById = new Map((identities ?? []).map((row) => [row.id as string, row]))
+  const assignmentById = new Map((assignments ?? []).map((row) => [row.id as string, row]))
+  const roleIds = Array.from(new Set((assignments ?? []).map((row) => row.directory_role_id as string)))
+  const { data: roles } = roleIds.length
+    ? await supabase.from('directory_roles').select('id,display_name,privilege_tier').eq('tenant_id', tenantId).in('id', roleIds)
+    : { data: [] as { id: string; display_name: string; privilege_tier: number | null }[] }
+  const roleById = new Map((roles ?? []).map((row) => [row.id as string, row]))
+  const userById = new Map((users ?? []).map((row) => [row.id as string, row]))
+  const approvalsByAction = new Map<string, NonNullable<typeof approvals>>()
+  for (const row of approvals ?? []) {
+    const id = row.remediation_action_id as string
+    const list = approvalsByAction.get(id) ?? []
+    list.push(row)
+    approvalsByAction.set(id, list)
+  }
+
+  return rows.flatMap((row) => {
+    const changeType = (row.change_type as string | null) ?? (row.action_type as string)
+    if (!isPrivilegedChangeType(changeType)) return []
+    const identity = identityById.get(row.identity_id as string)
+    const assignment = assignmentById.get(row.role_assignment_id as string)
+    const role = assignment ? roleById.get(assignment.directory_role_id as string) : undefined
+    const requester = row.requested_by ? userById.get(row.requested_by as string) : undefined
+    const marker = row.change_marked_by ? userById.get(row.change_marked_by as string) : undefined
+    const actionApprovals = approvalsByAction.get(row.id as string) ?? []
+    const tier = (row.tier as 0 | 1 | 2 | null) ?? (role?.privilege_tier as 0 | 1 | 2 | null)
+    if (tier !== 0 && tier !== 1 && tier !== 2) return []
+    return [
+      {
+        id: row.id as string,
+        identityId: row.identity_id as string,
+        identityName: identity?.display_name ?? identity?.primary_email ?? 'Unknown identity',
+        identityEmail: identity?.primary_email ?? null,
+        roleAssignmentId: row.role_assignment_id as string,
+        roleName: role?.display_name ?? 'Directory role',
+        privilegeTier: tier,
+        changeType,
+        status: row.status as PrivilegedRemediationStatus,
+        requiredApprovals: Number(row.required_approvals ?? 1),
+        approvalCount: actionApprovals.filter((item) => item.decision === 'approve').length,
+        reason: (row.reason as string | null) ?? null,
+        requestedBy: (row.requested_by as string | null) ?? null,
+        requesterEmail: requester?.email ?? null,
+        createdAt: row.created_at as string,
+        changeMarkedAt: (row.change_marked_at as string | null) ?? null,
+        changeMarkedByEmail: marker?.email ?? null,
+        verificationStatus: (row.verification_status as string | null) ?? null,
+        approvals: actionApprovals.map((item) => ({
+          approverUserId: item.approver_user_id as string,
+          approverEmail: (item.approver_email as string | null) ?? null,
+          decision: item.decision as 'approve' | 'decline',
+          note: (item.note as string | null) ?? null,
+          createdAt: item.created_at as string,
+        })),
+        entraUrl: entraPimRolesUrl(),
+      } satisfies PrivilegedQueueItem,
+    ]
   })
 }
 

@@ -133,17 +133,28 @@ export async function resetDemoTenant() {
   return seedDemoTenant()
 }
 
-export async function ensureDemoUser() {
+async function ensureNamedDemoUser(email: string, name: string, msObjectId: string) {
   const supabase = db()
-  const email = `demo.admin@${DEMO_TENANT_DOMAIN}`
   const { data: existing } = await supabase.from('users').select('id').eq('email', email).maybeSingle()
-  if (existing) return { id: existing.id as string, email, name: 'Demo Administrator' }
+  if (existing) return { id: existing.id as string, email, name }
   const { data } = mustWrite(
     'users insert',
-    await supabase.from('users').insert({ email, display_name: 'Demo Administrator', ms_tenant_id: DEMO_MS_TENANT_ID, ms_object_id: 'demo-admin-oid' }).select('id').single(),
+    await supabase.from('users').insert({ email, display_name: name, ms_tenant_id: DEMO_MS_TENANT_ID, ms_object_id: msObjectId }).select('id').single(),
   )
   if (!data?.id) throw new Error('users insert: missing id')
-  return { id: data.id as string, email, name: 'Demo Administrator' }
+  return { id: data.id as string, email, name }
+}
+
+export async function ensureDemoUser() {
+  return ensureNamedDemoUser(`demo.admin@${DEMO_TENANT_DOMAIN}`, 'Demo Administrator', 'demo-admin-oid')
+}
+
+async function ensureDemoGlobalAdmin() {
+  return ensureNamedDemoUser(`demo.ga@${DEMO_TENANT_DOMAIN}`, 'Demo Global Administrator', 'demo-ga-oid')
+}
+
+async function ensureDemoAnalyst() {
+  return ensureNamedDemoUser(`demo.analyst@${DEMO_TENANT_DOMAIN}`, 'Demo Analyst', 'demo-analyst-oid')
 }
 
 async function seedDemoTenant() {
@@ -202,9 +213,15 @@ async function seedDemoTenant() {
   if (!tenant?.id) throw new Error('tenants insert: missing id')
   const tenantId = tenant.id as string
   const demoUser = await ensureDemoUser()
+  const demoGa = await ensureDemoGlobalAdmin()
+  const demoAnalyst = await ensureDemoAnalyst()
   mustWrite(
     'administrators insert',
-    await supabase.from('administrators').insert({ tenant_id: tenantId, user_id: demoUser.id, role_key: 'gs_admin' }),
+    await supabase.from('administrators').insert([
+      { tenant_id: tenantId, user_id: demoUser.id, role_key: 'gs_admin' },
+      { tenant_id: tenantId, user_id: demoGa.id, role_key: 'global_admin' },
+      { tenant_id: tenantId, user_id: demoAnalyst.id, role_key: 'security_analyst' },
+    ]),
   )
 
   const { data: domainRows } = mustWrite(
@@ -709,6 +726,217 @@ async function seedDemoTenant() {
     { action: 'scan.completed', target_type: 'scan_job', target_label: 'Scheduled scan', new_state: base, created_at: daysAgo(0.2) },
   ].map((a) => ({ tenant_id: tenantId, actor_user_id: demoUser.id, actor_email: a.action.startsWith('scan.completed') ? 'system' : demoUser.email, source_ip: '203.0.113.42', ...a }))
   mustWrite('audit_events insert', await supabase.from('audit_events').insert(auditRows))
+
+  const { data: seededAssignments } = await supabase
+    .from('role_assignments')
+    .select('id,ms_assignment_id,principal_identity_id')
+    .eq('tenant_id', tenantId)
+    .in('ms_assignment_id', ['asg-adele-ga', 'asg-megan-helpdesk', 'elig-miriam-pra', 'elig-adele-ga'])
+  const byMs = new Map((seededAssignments ?? []).map((row) => [row.ms_assignment_id as string, row]))
+  const adeleGa = byMs.get('asg-adele-ga')
+  const adeleElig = byMs.get('elig-adele-ga')
+  const meganHelpdesk = byMs.get('asg-megan-helpdesk')
+  const miriamPra = byMs.get('elig-miriam-pra')
+  const privilegedRequests: Record<string, unknown>[] = []
+  if (adeleGa?.principal_identity_id) {
+    privilegedRequests.push({
+      tenant_id: tenantId,
+      guest_id: null,
+      identity_id: adeleGa.principal_identity_id,
+      action_type: 'convert_to_eligible',
+      target_resources: [{ role: 'Global Administrator', scope: '/' }],
+      status: 'pending',
+      requested_by: demoAnalyst.id,
+      reason: 'Standing Tier 0 assignment while PIM is available.',
+      correlation_id: 'demo-t0-1of2',
+      subject_kind: 'role_assignment',
+      role_assignment_id: adeleGa.id,
+      change_type: 'convert_to_eligible',
+      tier: 0,
+      required_approvals: 2,
+      created_at: daysAgo(1.1),
+    })
+  }
+  if (adeleElig?.principal_identity_id) {
+    privilegedRequests.push({
+      tenant_id: tenantId,
+      guest_id: null,
+      identity_id: adeleElig.principal_identity_id,
+      action_type: 'remove_assignment',
+      target_resources: [{ role: 'Global Administrator', scope: '/' }],
+      status: 'pending',
+      requested_by: demoAnalyst.id,
+      reason: 'Eligible Global Administrator with no recent activation.',
+      correlation_id: 'demo-t0-0of2',
+      subject_kind: 'role_assignment',
+      role_assignment_id: adeleElig.id,
+      change_type: 'remove_assignment',
+      tier: 0,
+      required_approvals: 2,
+      created_at: daysAgo(0.4),
+    })
+  }
+  if (miriamPra?.principal_identity_id) {
+    privilegedRequests.push({
+      tenant_id: tenantId,
+      guest_id: null,
+      identity_id: miriamPra.principal_identity_id,
+      action_type: 'convert_to_eligible',
+      target_resources: [{ role: 'Privileged Role Administrator', scope: '/' }],
+      status: 'pending',
+      requested_by: demoUser.id,
+      reason: 'Eligible never activated. Requested by the signed-in admin so Approve is blocked.',
+      correlation_id: 'demo-t0-self',
+      subject_kind: 'role_assignment',
+      role_assignment_id: miriamPra.id,
+      change_type: 'convert_to_eligible',
+      tier: 0,
+      required_approvals: 2,
+      created_at: daysAgo(0.9),
+    })
+  }
+  if (meganHelpdesk?.principal_identity_id) {
+    privilegedRequests.push({
+      tenant_id: tenantId,
+      guest_id: null,
+      identity_id: meganHelpdesk.principal_identity_id,
+      action_type: 'move_to_dedicated_admin',
+      target_resources: [{ role: 'Helpdesk Administrator', scope: '/' }],
+      status: 'approved',
+      requested_by: demoAnalyst.id,
+      reason: 'Daily-use mailbox with an admin role.',
+      correlation_id: 'demo-t1-marked-ready',
+      subject_kind: 'role_assignment',
+      role_assignment_id: meganHelpdesk.id,
+      change_type: 'move_to_dedicated_admin',
+      tier: 1,
+      required_approvals: 1,
+      created_at: daysAgo(2),
+    })
+  }
+  if (privilegedRequests.length) {
+    const { data: insertedRequests } = mustWrite(
+      'remediation_actions privileged',
+      await supabase.from('remediation_actions').insert(privilegedRequests).select('id,correlation_id,identity_id'),
+    )
+    const byCorr = new Map((insertedRequests ?? []).map((row) => [row.correlation_id as string, row]))
+    const t1 = byCorr.get('demo-t1-marked-ready')
+    const t0 = byCorr.get('demo-t0-1of2')
+    const t00 = byCorr.get('demo-t0-0of2')
+    const self = byCorr.get('demo-t0-self')
+    const approvals: Record<string, unknown>[] = []
+    if (t1) {
+      approvals.push({
+        tenant_id: tenantId,
+        remediation_action_id: t1.id,
+        approver_user_id: demoGa.id,
+        approver_email: demoGa.email,
+        decision: 'approve',
+        note: 'Move Helpdesk off the daily account.',
+        created_at: daysAgo(1.5),
+      })
+    }
+    if (t0) {
+      approvals.push({
+        tenant_id: tenantId,
+        remediation_action_id: t0.id,
+        approver_user_id: demoGa.id,
+        approver_email: demoGa.email,
+        decision: 'approve',
+        note: 'First of two Tier 0 approvals.',
+        created_at: daysAgo(0.8),
+      })
+      mustWrite(
+        'remediation_actions 1 of 2',
+        await supabase.from('remediation_actions').update({ status: 'pending' }).eq('id', t0.id),
+      )
+    }
+    if (approvals.length) {
+      mustWrite('remediation_approvals insert', await supabase.from('remediation_approvals').insert(approvals))
+    }
+    const privilegedAudit: Record<string, unknown>[] = []
+    if (t0) {
+      privilegedAudit.push(
+        {
+          tenant_id: tenantId,
+          actor_user_id: demoAnalyst.id,
+          actor_email: demoAnalyst.email,
+          action: 'privileged.change_requested',
+          target_type: 'remediation_action',
+          target_id: t0.id,
+          target_label: 'Adele Admin · Global Administrator',
+          new_state: { approval: 0, required: 2, change_type: 'convert_to_eligible' },
+          created_at: daysAgo(1.1),
+        },
+        {
+          tenant_id: tenantId,
+          actor_user_id: demoGa.id,
+          actor_email: demoGa.email,
+          action: 'privileged.change_approved',
+          target_type: 'remediation_action',
+          target_id: t0.id,
+          target_label: 'Adele Admin · Global Administrator',
+          new_state: { approval: 1, required: 2 },
+          created_at: daysAgo(0.8),
+        },
+      )
+    }
+    if (t00) {
+      privilegedAudit.push({
+        tenant_id: tenantId,
+        actor_user_id: demoAnalyst.id,
+        actor_email: demoAnalyst.email,
+        action: 'privileged.change_requested',
+        target_type: 'remediation_action',
+        target_id: t00.id,
+        target_label: 'Adele Admin · Global Administrator',
+        new_state: { approval: 0, required: 2, change_type: 'remove_assignment' },
+        created_at: daysAgo(0.4),
+      })
+    }
+    if (self) {
+      privilegedAudit.push({
+        tenant_id: tenantId,
+        actor_user_id: demoUser.id,
+        actor_email: demoUser.email,
+        action: 'privileged.change_requested',
+        target_type: 'remediation_action',
+        target_id: self.id,
+        target_label: 'Miriam Graham · Privileged Role Administrator',
+        new_state: { approval: 0, required: 2, change_type: 'convert_to_eligible' },
+        created_at: daysAgo(0.9),
+      })
+    }
+    if (t1) {
+      privilegedAudit.push(
+        {
+          tenant_id: tenantId,
+          actor_user_id: demoAnalyst.id,
+          actor_email: demoAnalyst.email,
+          action: 'privileged.change_requested',
+          target_type: 'remediation_action',
+          target_id: t1.id,
+          target_label: 'Megan Bowen · Helpdesk Administrator',
+          new_state: { required: 1, change_type: 'move_to_dedicated_admin' },
+          created_at: daysAgo(2),
+        },
+        {
+          tenant_id: tenantId,
+          actor_user_id: demoGa.id,
+          actor_email: demoGa.email,
+          action: 'privileged.change_approved',
+          target_type: 'remediation_action',
+          target_id: t1.id,
+          target_label: 'Megan Bowen · Helpdesk Administrator',
+          new_state: { approval: 1, required: 1, status: 'approved' },
+          created_at: daysAgo(1.5),
+        },
+      )
+    }
+    if (privilegedAudit.length) {
+      mustWrite('audit_events privileged remediation', await supabase.from('audit_events').insert(privilegedAudit))
+    }
+  }
 
   return tenantId
 }

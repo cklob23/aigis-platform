@@ -115,7 +115,7 @@ function LastReviewCell({ role }: { role: PrivilegedRoleListItem }) {
     <span className={cn('inline-flex flex-wrap items-center gap-1 tnum text-sm font-normal', (overdue || never) && 'text-warning')}>
       {lastReviewLabel(role)}
       {overdue && (
-        <span className="rounded bg-[#FEF3C7] px-1 text-[10px] font-medium text-[#B45309] dark:bg-warning/15 dark:text-[#F5AE39]">
+        <span className="rounded bg-[#FEF3C7] px-1 text-[10px] font-medium text-[#92400E] dark:bg-warning/15 dark:text-[#F5AE39]">
           Overdue
         </span>
       )}

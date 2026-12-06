@@ -184,6 +184,9 @@ export async function approvePendingRemediation(actionId: string): Promise<Resul
     assertCan(session, 'remediation.execute')
     const { data: action } = await db().from('remediation_actions').select('*').eq('tenant_id', tenant.id).eq('id', actionId).single()
     if (!action || action.status !== 'pending') return { ok: false, error: 'Request is no longer pending' }
+    if ((action.subject_kind as string | null) === 'role_assignment') {
+      return { ok: false, error: 'Privileged change requests are approved from Privileged access → Remediation. AIGIS never changes Entra for those requests.' }
+    }
     if (!tenant.is_demo && tenant.settings.enforcement_mode !== 'enforce') {
       return { ok: false, error: 'Enforcement is off. Enable it in Settings → General before approving changes to Entra.' }
     }

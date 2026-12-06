@@ -127,6 +127,36 @@ export function reviewDecision(o: { tenantName: string; reviewName: string; appr
   }
 }
 
+export function privilegedChangeRequested(o: {
+  tenantName: string
+  requestedBy: string
+  identityLabel: string
+  roleName: string
+  changeType: string
+  requiredApprovals: number
+  reason: string
+  origin: string
+}) {
+  const needed = o.requiredApprovals === 2 ? 'Two different administrators must approve (Tier 0).' : 'One administrator must approve.'
+  return {
+    subject: `Privileged change request: ${o.roleName}`,
+    html: layout({
+      tenantName: o.tenantName,
+      eyebrow: 'Privileged access',
+      title: 'Approval needed for a privileged change',
+      intro: `${esc(o.requestedBy)} requested a change. AIGIS will not change Microsoft Entra. A human still has to make the change after approval.`,
+      body: table([
+        { label: 'Identity', value: esc(o.identityLabel) },
+        { label: 'Role', value: esc(o.roleName) },
+        { label: 'Requested change', value: esc(o.changeType.replaceAll('_', ' ')) },
+        { label: 'Approvals', value: needed },
+        { label: 'Reason', value: esc(o.reason) || '—' },
+      ]),
+      cta: o.origin ? { label: 'Review the request', href: `${o.origin}/privileged?tab=remediation` } : undefined,
+    }),
+  }
+}
+
 export function testMessage(o: { tenantName: string; sender: string; origin: string }) {
   return {
     subject: 'AIGIS email delivery test',

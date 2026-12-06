@@ -2,27 +2,48 @@ import Link from 'next/link'
 import { requireOnboarded } from '@/lib/auth/current'
 import { can } from '@/lib/auth/rbac'
 import { listRemediations } from '@/lib/data/governance'
+import { privilegedPagesEnabled } from '@/lib/privileged/capability'
+import { settingsRemediationVisible, showPrivilegedQueueLink } from '@/lib/remediation/privileged'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ApproveRemediationButton } from '@/components/settings/approve-remediation-button'
+import { Button } from '@/components/ui/button'
 import { formatDate, titleCase } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export default async function RemediationQueuePage() {
   const { session, tenant } = await requireOnboarded()
-  const actions = await listRemediations(tenant.id)
+  const privilegedEnabled = privilegedPagesEnabled(tenant.settings)
+  const actions = (await listRemediations(tenant.id)).filter((a) =>
+    settingsRemediationVisible(
+      { subjectKind: (a as { subject_kind?: string | null }).subject_kind ?? null },
+      privilegedEnabled,
+    ),
+  )
   const canExecute = can(session.role, 'remediation.execute')
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Remediation queue</CardTitle>
-        <CardDescription>Requests from analysts await administrator approval. Executed actions are listed with their Graph results.</CardDescription>
+        <CardDescription>
+          Guest remediations can execute in Entra when enforcement is on.
+          {privilegedEnabled
+            ? ' Privileged change requests never call Graph. Open them in Privileged access.'
+            : null}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col divide-y">
         {actions.map((a) => {
           const guest = a.guest as unknown as { id: string; display_name: string | null; email: string | null; domain: string | null } | null
           const targets = (a.target_resources as { name: string }[]) ?? []
+          const privilegedLink = showPrivilegedQueueLink(
+            {
+              subjectKind: (a as { subject_kind?: string | null }).subject_kind ?? null,
+              status: a.status as string,
+            },
+            privilegedEnabled,
+          )
           return (
             <div key={a.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 md:flex-row md:items-center">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -42,7 +63,13 @@ export default async function RemediationQueuePage() {
                   {a.correlation_id && <span className="ml-1 font-mono">#{a.correlation_id}</span>}
                 </span>
               </div>
-              {a.status === 'pending' && canExecute && <ApproveRemediationButton actionId={a.id} />}
+              {privilegedLink ? (
+                <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/privileged?tab=remediation" />}>
+                  Open privileged queue
+                </Button>
+              ) : (
+                a.status === 'pending' && canExecute && <ApproveRemediationButton actionId={a.id} />
+              )}
             </div>
           )
         })}

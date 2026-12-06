@@ -217,7 +217,7 @@ function CountRow({ label, value }: { label: string; value: number }) {
 }
 
 const REVIEW_CHIP =
-  'rounded bg-[#FEF3C7] px-1 text-[10px] font-medium text-[#B45309] dark:bg-warning/15 dark:text-[#F5AE39]'
+  'rounded bg-[#FEF3C7] px-1 text-[10px] font-medium text-[#92400E] dark:bg-warning/15 dark:text-[#F5AE39]'
 
 function ReviewStatus({ row }: { row: PrivilegedHighestRisk }) {
   const neverReviewed = !row.lastReviewedAt

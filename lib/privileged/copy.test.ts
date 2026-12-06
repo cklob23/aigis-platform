@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { DASHBOARD_SUBTITLE_GUESTS_ONLY, DASHBOARD_SUBTITLE_PRIVILEGED, DEMO_TENANT_DOMAIN, EXPLAIN_FAILED, PIM_ACTIVATION_NOTE, PRIVILEGED_RECOMMENDATION_NOTE, PRIVILEGED_REVIEW_SUMMARY, REMEDIATION_PLACEHOLDER } from '@/lib/privileged/copy'
+import { DASHBOARD_SUBTITLE_GUESTS_ONLY, DASHBOARD_SUBTITLE_PRIVILEGED, DEMO_TENANT_DOMAIN, EXPLAIN_FAILED, PIM_ACTIVATION_NOTE, PRIVILEGED_NEVER_WRITES, PRIVILEGED_RECOMMENDATION_NOTE, PRIVILEGED_REVIEW_SUMMARY, REMEDIATION_PLACEHOLDER, REQUESTER_CANNOT_APPROVE } from '@/lib/privileged/copy'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -22,6 +22,8 @@ describe('dashboard subtitle copy', () => {
     expect(PRIVILEGED_RECOMMENDATION_NOTE).not.toMatch(/\u2014/)
     expect(PRIVILEGED_REVIEW_SUMMARY).not.toMatch(/\u2014/)
     expect(EXPLAIN_FAILED).not.toMatch(/\u2014/)
+    expect(PRIVILEGED_NEVER_WRITES).not.toMatch(/\u2014/)
+    expect(REQUESTER_CANNOT_APPROVE).not.toMatch(/\u2014/)
     expect(PRIVILEGED_REVIEW_SUMMARY).toContain('account owner or a Global Administrator')
     expect(DEMO_TENANT_DOMAIN).toBe('northwind.example')
   })
@@ -33,9 +35,15 @@ describe('dashboard subtitle copy', () => {
     expect(sidebar).not.toMatch(/Alerts[\s\S]{0,200}More identity types coming/)
   })
 
-  it('uses the coming-soon remediation copy', () => {
+  it('keeps Mark change made copy on the live privileged queue', () => {
+    const queue = readFileSync(path.join(root, 'components/privileged/remediation-queue.tsx'), 'utf8')
+    const actions = readFileSync(path.join(root, 'components/privileged/remediation-action-bar.tsx'), 'utf8')
+    expect(actions).toContain('MARK_CHANGE_MADE')
+    expect(queue).toContain('REQUESTER_CANNOT_APPROVE')
+    expect(queue).toContain('TWO_APPROVALS_NEEDED')
+    expect(queue).toContain('ONE_APPROVAL_NEEDED')
+    expect(queue).toContain('WAITING_FOR_SCAN')
     expect(REMEDIATION_PLACEHOLDER).toContain('Mark change made')
-    expect(REMEDIATION_PLACEHOLDER).toContain('AIGIS confirms it on the next scan')
   })
 
   it('uses a pipe in the document title template', () => {

@@ -34,6 +34,9 @@ pnpm exec vitest run lib/identity/owner-schema.test.ts
 pnpm exec vitest run lib/ai/explain-schema.test.ts
 pnpm exec vitest run lib/identity/identity-first-schema.test.ts
 pnpm exec vitest run lib/identity/provision-governance-ids.test.ts
+pnpm exec vitest run lib/privileged/roles-schema.test.ts
+pnpm exec vitest run lib/privileged/pim-schema.test.ts
+pnpm exec vitest run lib/privileged/remediation-schema.test.ts
 ```
 
 ## Database names
@@ -48,6 +51,9 @@ Each suite uses its own database and drops it in `afterAll`. Override the name i
 | 0007 explanations | `aigis_pr7_test` | `AIGIS_PR7_TEST_DB` |
 | 0008 identity-first | `aigis_pr8_test` | `AIGIS_PR8_TEST_DB` |
 | 0008a governance trigger | `aigis_0008a_test` | `AIGIS_0008A_TEST_DB` |
+| 0009 privileged roles | `aigis_pr9_test` | `AIGIS_PR9_TEST_DB` |
+| 0010 PIM eligibility | `aigis_pr10_test` | `AIGIS_PR10_TEST_DB` |
+| 0011 privileged remediation | `aigis_0011_test` | `AIGIS_0011_TEST_DB` |
 
 ## Owner precheck / migration / postcheck (not QA CI)
 

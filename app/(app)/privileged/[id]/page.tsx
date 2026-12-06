@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { requireOnboarded } from '@/lib/auth/current'
-import { canViewPrivilegedDetail } from '@/lib/auth/rbac'
+import { canRequestPrivilegedChange, canViewPrivilegedDetail } from '@/lib/auth/rbac'
 import { aiExplainEnabled } from '@/lib/ai/recommend'
 import { privilegedPagesEnabled } from '@/lib/privileged/capability'
 import { getPrivilegedIdentity } from '@/lib/data/privileged'
@@ -35,5 +35,11 @@ export default async function PrivilegedIdentityPage({ params }: Params) {
   const profile = await getPrivilegedIdentity(tenant.id, session.role, tenant.settings, id, { isDemo: session.demo })
   if (!profile) notFound()
   const aiEnabled = aiExplainEnabled(tenant.settings)
-  return <IdentityProfile profile={profile} aiEnabled={aiEnabled} />
+  return (
+    <IdentityProfile
+      profile={profile}
+      aiEnabled={aiEnabled}
+      canRequest={canRequestPrivilegedChange(session.role)}
+    />
+  )
 }
